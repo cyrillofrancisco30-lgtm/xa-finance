@@ -124,3 +124,58 @@ def verificar_assinatura(transacao_dict, assinatura_b64, chave_publica_pem=None)
         return {"status": "VERIFIED", "hash_canonical": h, "nota": "V12: assinatura confere com chave publica"}
     except Exception as e:
         return {"status": "INVALID SIGNATURE", "motivo": "NO VERIFIED - assinatura nao confere", "erro": str(e)[:100]}
+
+# --- V13: MERKLE TREE ---
+def merkle_root(transacoes_lista):
+    """V13: root deterministica, ordem importa"""
+    leaves = []
+    for tx in sorted(transacoes_lista, key=lambda x: x["id"]):
+        _, h = canonical_bind(tx)
+        leaves.append(h)
+    if not leaves:
+        return {"root": None, "leaves": []}
+    nivel = leaves[:]
+    while len(nivel) > 1:
+        prox = []
+        for i in range(0, len(nivel), 2):
+            esq = nivel[i]
+            dir_ = nivel[i+1] if i+1 < len(nivel) else nivel[i]
+            prox.append(hashlib.sha256((esq + dir_).encode()).hexdigest())
+        nivel = prox
+    return {"root": nivel[0], "leaves": leaves, "count": len(leaves)}
+
+def merkle_proof(transacoes_lista, indice):
+    """V13: proof para 1 leaf"""
+    txs = sorted(transacoes_lista, key=lambda x: x["id"])
+    leaves = []
+    for tx in txs:
+        _, h = canonical_bind(tx)
+        leaves.append(h)
+    proof = []
+    idx = indice
+    nivel = leaves[:]
+    while len(nivel) > 1:
+        irmao_idx = idx ^ 1
+        if irmao_idx < len(nivel):
+            lado = "right" if irmao_idx > idx else "left"
+            proof.append({"hash": nivel[irmao_idx], "lado": lado})
+        prox = []
+        for i in range(0, len(nivel), 2):
+            esq = nivel[i]
+            dir_ = nivel[i+1] if i+1 < len(nivel) else nivel[i]
+            prox.append(hashlib.sha256((esq + dir_).encode()).hexdigest())
+        nivel = prox
+        idx //= 2
+    return {"leaf": leaves[indice], "proof": proof, "root": nivel[0]}
+
+def verificar_merkle(leaf_hash, proof, root_esperado):
+    """V13: NO MERKLE PROOF -> NO VERIFIED"""
+    atual = leaf_hash
+    for p in proof:
+        if p["lado"] == "right":
+            atual = hashlib.sha256((atual + p["hash"]).encode()).hexdigest()
+        else:
+            atual = hashlib.sha256((p["hash"] + atual).encode()).hexdigest()
+    if atual == root_esperado:
+        return {"status": "VERIFIED", "root": atual}
+    return {"status": "INVALID", "motivo": "NO VERIFIED - root diverge", "root_calculado": atual, "root_esperado": root_esperado}
