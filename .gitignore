@@ -1,0 +1,8 @@
+.env
+transacoes.db
+transacoes.json
+__pycache__/
+.minhas_chaves/
+.xa-trust-keys/
+.ssh/
+.cache/
