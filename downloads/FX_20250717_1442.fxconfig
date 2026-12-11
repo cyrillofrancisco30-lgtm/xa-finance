@@ -1,0 +1,6 @@
+Process output: /storage/emulated/0/Download/fwdfranciscoorelatriojurdicorevisadoestprontopa96/linux
+Exit status: Unknown (Process Exited)
+Output:
+Download latest CLI metadata failed. Please check your network connection. Quit installation.
+Error Output:
+sh: /storage/emulated/0/Download/fwdfranciscoorelatriojurdicorevisadoestprontopa96/linux[42]: curl: inaccessible or not found

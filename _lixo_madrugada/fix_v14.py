@@ -1,0 +1,5 @@
+t=open('verifier_independente.py').read()
+t=t.replace("pos=p.get('position','right') if isinstance(p,dict) else 'right'","pos=p.get('lado',p.get('position','right')) if isinstance(p,dict) else 'right'")
+t=t.replace("if pos=='left'","if pos in ('left','esquerda')")
+open('verifier_independente.py','w').write(t)
+print('fix OK')

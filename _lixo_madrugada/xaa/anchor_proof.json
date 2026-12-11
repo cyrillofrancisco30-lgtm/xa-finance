@@ -1,0 +1,10 @@
+{
+  "xa": "E13",
+  "batch_id": 1,
+  "merkle_root": "fc6418f70e1e992f9f49401b79245fffd518570331e9a0764a884da04527e4e7",
+  "op_return_hex": "6a225841fc6418f70e1e992f9f49401b79245fffd518570331e9a0764a884da04527e4e7",
+  "txid_simulated": "fa3722b55819af317d5af02b294bb583cd1cf71498db83753ecef9f5a5c6f000",
+  "timestamp": 1795636517,
+  "items": 3,
+  "status": "SIMULATED"
+}

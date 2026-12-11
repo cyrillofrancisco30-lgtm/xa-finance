@@ -1,0 +1,3 @@
+Assuming target filename is 'teste_falso.txt'
+File does not match original!
+exit_code=1

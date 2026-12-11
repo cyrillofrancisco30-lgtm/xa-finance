@@ -1,0 +1,24 @@
+# XA-TRUST - BITCOIN ANCHORING EVIDENCE
+## Consolidated Evidence Record - E13 / E14 / E15
+Version: 1.0
+
+### 1. E13-B - Bitcoin Block Commitment
+Bitcoin block: 977624
+Block hash: 00000000000000000003e6ee9609b2deb3f667e78c3134d08132906056746ae
+Merkle root: 4b12b5e8e0ff974f952ae0525e95d30e4d61f84a8604e33275f0da483d015175
+
+### 2. E14 - Original File Integrity
+File sha256 hash: 9015232e06f4e8f7a5c62b2ad9811018894ba748a99fb2bdd75db234aa09bda9
+Qualification: Full OpenTimestamps verification using a Bitcoin node remains pending.
+
+### 3. E15 - Tamper Detection
+9015232e06f4e8f7a5c62b2ad9811018894ba748a99fb2bdd75db234aa09bda9  teste.txt
+6ff944fb420ebe31dea2076a7f045737bcce1f1d18cedf1eb312425632475f86  teste_falso.txt
+Result: Different SHA-256 digests after modification.
+Qualification: Cryptographic mismatch demonstrated. Explicit rejection by the OpenTimestamps verifier must be separately recorded.
+
+### 6. XA-TRUST Principle
+IDENTITY != INTEGRITY != SEMANTIC TRUTH
+SHA256_MATCH != SEMANTIC_TRUTH
+ANCHORING != UNIVERSAL AUTHENTICITY
+END OF RECORD

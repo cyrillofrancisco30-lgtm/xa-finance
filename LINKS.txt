@@ -1,0 +1,7 @@
+XA Trust Verifier - Links
+
+Repo:
+https://github.com/cyrillofrancisco30-lgtm/xa-trust-verifier
+
+README final:
+https://github.com/cyrillofrancisco30-lgtm/xa-trust-verifier/blob/main/README.md

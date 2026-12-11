@@ -1,0 +1,11 @@
+[user]
+	name = cyrillofrancisco30-lgtm
+	email = cyrillofrancisco30-lgtm@users.noreply.github.com
+[credential "https://github.com"]
+	helper = 
+	helper = !/data/data/com.termux/files/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/data/data/com.termux/files/usr/bin/gh auth git-credential
+[safe]
+	directory = /storage/emulated/0/Download

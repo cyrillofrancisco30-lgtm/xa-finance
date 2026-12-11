@@ -1,0 +1,7 @@
+### ADDENDUM E15-VERIFY - Explicit Rejection
+File: teste_falso.txt
+SHA256 false: 6ff944fb420ebe31dea2076a7f045737bcce1f1d18cedf1eb312425632475f86
+Assuming target filename is 'teste_falso.txt'
+File does not match original!
+exit_code=1
+Conclusion: OpenTimestamps verifier explicitly rejected tampered file.
