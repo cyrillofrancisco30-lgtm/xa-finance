@@ -30,6 +30,9 @@ def listar():
     con.close()
     return [dict(r) for r in rows]
 
+def solicitar_claim(transaction_id, hash_tx):
+    return {"claim_id": f"claim-{transaction_id}-{hash_tx[:8]}", "status": "PENDENTE_TRUST"}
+
 def buscar(idn):
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -39,7 +42,7 @@ def buscar(idn):
 
 init_db()
 
-HTML = """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>XA V19</title><style>body{font-family:sans-serif;max-width:600px;margin:20px auto;padding:10px}input,button{padding:10px;margin:5px 0;width:100%}button{background:#111;color:#fff;border:0;border-radius:8px}.card{border:1px solid #ddd;padding:10px;margin:8px 0;border-radius:10px}.neg{color:red}.ok{color:green}.box{background:#f5f5f5;padding:12px;border-radius:10px}</style></head><body><h1>XA FINANCE V19</h1><div class='box'><b>Bruto aprovado:</b> <span id='bruto'></span><br><b>Estornado:</b> <span id='est'></span><br><b>Saldo liquido:</b> <span id='liq'></span></div><input id='v' type='number' placeholder='Valor'><input id='d' placeholder='Descricao'><button onclick='enviar()'>Enviar</button><h2>Extrato</h2><div id='lista'></div><script>
+HTML = """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>XA V20</title><style>body{font-family:sans-serif;max-width:600px;margin:20px auto;padding:10px}input,button{padding:10px;margin:5px 0;width:100%}button{background:#111;color:#fff;border:0;border-radius:8px}.card{border:1px solid #ddd;padding:10px;margin:8px 0;border-radius:10px}.neg{color:red}.ok{color:green}.box{background:#f5f5f5;padding:12px;border-radius:10px}</style></head><body><h1>XA FINANCE V20</h1><div class='box'><b>Bruto aprovado:</b> <span id='bruto'></span><br><b>Estornado:</b> <span id='est'></span><br><b>Saldo liquido:</b> <span id='liq'></span></div><input id='v' type='number' placeholder='Valor'><input id='d' placeholder='Descricao'><button onclick='enviar()'>Enviar</button><h2>Extrato</h2><div id='lista'></div><script>
 const K='xa-123';
 async function carregar(){let r=await fetch('/transacoes',{headers:{'X-API-KEY':K}});let j=await r.json();document.getElementById('bruto').innerText='R$ '+j.total_bruto_aprovado;document.getElementById('est').innerText='R$ '+j.total_estornado;document.getElementById('liq').innerText='R$ '+j.saldo_liquido;document.getElementById('lista').innerHTML=j.transacoes.map(t=>`<div class='card'><b>#${t.id}</b> ${t.descricao} - R$ ${t.valor} - <span class='${t.status=='APROVADA'?'ok':'neg'}'>${t.status}</span><br><small>${t.hora} ${t.original_id?'| estorno de #'+t.original_id:''}<br><small>Claim: ${t.claim_id || 'sem-claim'}</small></small><br>${t.status=='APROVADA'?`<button onclick='estornar(${t.id})'>Estornar</button>`:''}</div>`).join('');}
 async function enviar(){let v=parseFloat(document.getElementById('v').value);let d=document.getElementById('d').value;await fetch('/transacao',{method:'POST',headers:{'Content-Type':'application/json','X-API-KEY':K},body:JSON.stringify({valor:v,descricao:d})});carregar();}
@@ -57,7 +60,7 @@ class H(BaseHTTPRequestHandler):
         p = urlparse(self.path).path
         if p == "/":
             b = HTML.encode(); self.send_response(200); self.send_header("Content-Type","text/html"); self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
-        elif p == "/health": self.send_json({"status":"ok","versao":"v19-claim"})
+        elif p == "/health": self.send_json({"status":"ok","versao":"v20-ponte"})
         elif p == "/transacoes":
             if not self.auth(): self.send_json({"erro":"NAO AUTORIZADO"},401); return
             txs = listar()
@@ -83,6 +86,9 @@ class H(BaseHTTPRequestHandler):
             orig = buscar(dado.get("id",0))
             if not orig: self.send_json({"erro":"transacao nao encontrada"},404); return
             if orig["status"] != "APROVADA": self.send_json({"erro":"so da pra estornar APROVADA"},400); return
+            ja = listar()
+            if any(x.get("original_id")==orig["id"] for x in ja):
+                self.send_json({"erro":"ja estornada"},400); return
             idn = salvar(-orig["valor"], f"ESTORNO de #{orig['id']} - {orig['descricao']}", "ESTORNADA", hora, orig["id"])
             self.send_json({"id":idn,"status":"ESTORNADA","original_id":orig["id"],"valor":-orig["valor"]},200)
 
