@@ -1,4 +1,4 @@
-import json, sqlite3, os
+import json, sqlite3, os, hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse
 
@@ -8,13 +8,20 @@ PORT = int(os.environ.get("PORT", 8000))
 
 def init_db():
     con = sqlite3.connect(DB)
-    con.execute("CREATE TABLE IF NOT EXISTS transacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, valor REAL, descricao TEXT, status TEXT, hora TEXT, original_id INTEGER)")
+    con.execute("CREATE TABLE IF NOT EXISTS transacoes (id INTEGER PRIMARY KEY AUTOINCREMENT, valor REAL, descricao TEXT, status TEXT, hora TEXT, original_id INTEGER, claim_id TEXT)")
+    try:
+        con.execute("ALTER TABLE transacoes ADD COLUMN claim_id TEXT")
+    except: pass
     con.commit(); con.close()
 
 def salvar(valor, descricao, status, hora, original_id=None):
     con = sqlite3.connect(DB)
     cur = con.execute("INSERT INTO transacoes (valor, descricao, status, hora, original_id) VALUES (?,?,?,?,?)", (valor, descricao, status, hora, original_id))
-    con.commit(); idn = cur.lastrowid; con.close(); return idn
+    con.execute("ALTER TABLE transacoes ADD COLUMN claim_id TEXT") if False else None
+    con.commit(); idn = cur.lastrowid
+    claim = hashlib.sha256(f"{idn}-{valor}-{descricao}-{hora}".encode()).hexdigest()[:12]
+    con.execute("UPDATE transacoes SET claim_id=? WHERE id=?", (claim, idn))
+    con.commit(); con.close(); return idn
 
 def listar():
     con = sqlite3.connect(DB)
@@ -32,9 +39,9 @@ def buscar(idn):
 
 init_db()
 
-HTML = """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>XA V18</title><style>body{font-family:sans-serif;max-width:600px;margin:20px auto;padding:10px}input,button{padding:10px;margin:5px 0;width:100%}button{background:#111;color:#fff;border:0;border-radius:8px}.card{border:1px solid #ddd;padding:10px;margin:8px 0;border-radius:10px}.neg{color:red}.ok{color:green}.box{background:#f5f5f5;padding:12px;border-radius:10px}</style></head><body><h1>XA FINANCE V18</h1><div class='box'><b>Bruto aprovado:</b> <span id='bruto'></span><br><b>Estornado:</b> <span id='est'></span><br><b>Saldo liquido:</b> <span id='liq'></span></div><input id='v' type='number' placeholder='Valor'><input id='d' placeholder='Descricao'><button onclick='enviar()'>Enviar</button><h2>Extrato</h2><div id='lista'></div><script>
+HTML = """<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>XA V19</title><style>body{font-family:sans-serif;max-width:600px;margin:20px auto;padding:10px}input,button{padding:10px;margin:5px 0;width:100%}button{background:#111;color:#fff;border:0;border-radius:8px}.card{border:1px solid #ddd;padding:10px;margin:8px 0;border-radius:10px}.neg{color:red}.ok{color:green}.box{background:#f5f5f5;padding:12px;border-radius:10px}</style></head><body><h1>XA FINANCE V19</h1><div class='box'><b>Bruto aprovado:</b> <span id='bruto'></span><br><b>Estornado:</b> <span id='est'></span><br><b>Saldo liquido:</b> <span id='liq'></span></div><input id='v' type='number' placeholder='Valor'><input id='d' placeholder='Descricao'><button onclick='enviar()'>Enviar</button><h2>Extrato</h2><div id='lista'></div><script>
 const K='xa-123';
-async function carregar(){let r=await fetch('/transacoes',{headers:{'X-API-KEY':K}});let j=await r.json();document.getElementById('bruto').innerText='R$ '+j.total_bruto_aprovado;document.getElementById('est').innerText='R$ '+j.total_estornado;document.getElementById('liq').innerText='R$ '+j.saldo_liquido;document.getElementById('lista').innerHTML=j.transacoes.map(t=>`<div class='card'><b>#${t.id}</b> ${t.descricao} - R$ ${t.valor} - <span class='${t.status=='APROVADA'?'ok':'neg'}'>${t.status}</span><br><small>${t.hora} ${t.original_id?'| estorno de #'+t.original_id:''}</small><br>${t.status=='APROVADA'?`<button onclick='estornar(${t.id})'>Estornar</button>`:''}</div>`).join('');}
+async function carregar(){let r=await fetch('/transacoes',{headers:{'X-API-KEY':K}});let j=await r.json();document.getElementById('bruto').innerText='R$ '+j.total_bruto_aprovado;document.getElementById('est').innerText='R$ '+j.total_estornado;document.getElementById('liq').innerText='R$ '+j.saldo_liquido;document.getElementById('lista').innerHTML=j.transacoes.map(t=>`<div class='card'><b>#${t.id}</b> ${t.descricao} - R$ ${t.valor} - <span class='${t.status=='APROVADA'?'ok':'neg'}'>${t.status}</span><br><small>${t.hora} ${t.original_id?'| estorno de #'+t.original_id:''}<br><small>Claim: ${t.claim_id || 'sem-claim'}</small></small><br>${t.status=='APROVADA'?`<button onclick='estornar(${t.id})'>Estornar</button>`:''}</div>`).join('');}
 async function enviar(){let v=parseFloat(document.getElementById('v').value);let d=document.getElementById('d').value;await fetch('/transacao',{method:'POST',headers:{'Content-Type':'application/json','X-API-KEY':K},body:JSON.stringify({valor:v,descricao:d})});carregar();}
 async function estornar(id){await fetch('/estorno',{method:'POST',headers:{'Content-Type':'application/json','X-API-KEY':K},body:JSON.stringify({id:id})});carregar();}
 carregar();
@@ -50,7 +57,7 @@ class H(BaseHTTPRequestHandler):
         p = urlparse(self.path).path
         if p == "/":
             b = HTML.encode(); self.send_response(200); self.send_header("Content-Type","text/html"); self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
-        elif p == "/health": self.send_json({"status":"ok","versao":"v9-deploy"})
+        elif p == "/health": self.send_json({"status":"ok","versao":"v19-claim"})
         elif p == "/transacoes":
             if not self.auth(): self.send_json({"erro":"NAO AUTORIZADO"},401); return
             txs = listar()
