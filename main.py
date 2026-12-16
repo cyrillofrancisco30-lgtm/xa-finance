@@ -55,8 +55,25 @@ class H(BaseHTTPRequestHandler):
     def send_json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(code); self.send_header("Content-Type","application/json"); self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
-    def auth(self): return self.headers.get("X-API-KEY") == CHAVE
+    def auth(self):
+        if self.headers.get("X-API-KEY") == CHAVE:
+            return True
+        import base64
+        a = self.headers.get("Authorization","")
+        if a.startswith("Basic "):
+            try:
+                u = base64.b64decode(a[6:]).decode()
+                if ":" in u and u.split(":",1)[1] == CHAVE:
+                    return True
+            except: pass
+        return False
+    def pede_senha(self):
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="XA-FINANCE"')
+        self.end_headers()
+        self.wfile.write(b"Senha necessaria")
     def do_GET(self):
+        if not self.auth(): self.pede_senha(); return
         p = urlparse(self.path).path
         if p == "/":
             b = HTML.encode(); self.send_response(200); self.send_header("Content-Type","text/html"); self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
